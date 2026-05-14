@@ -1,0 +1,692 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AgroDecide — Pilotage Récoltes</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&family=DM+Mono:wght@400;500&display=swap');
+:root{
+  --g9:#0D2B1F;--g8:#174D38;--g7:#1F6B4D;--g6:#279162;--g5:#2DAF74;--g4:#4DC98D;--g3:#7DDCAC;--g2:#B2EDD0;--g1:#E0F8EC;
+  --a6:#C07010;--a4:#F0A030;--a1:#FEF3DC;
+  --r6:#B03030;--r4:#E05050;--r1:#FDEAEA;
+  --b6:#2060A0;--b1:#E8F0FB;
+  --gray9:#1A1D1B;--gray7:#3A3F3C;--gray5:#6B7068;--gray3:#B8BDB9;--gray1:#F2F4F2;--gray0:#F8FAF8;
+  --white:#FFFFFF;--rsm:6px;--rmd:10px;--rlg:16px;
+  --ssm:0 1px 3px rgba(0,0,0,.06);--smd:0 4px 16px rgba(0,0,0,.08);
+  --font:'DM Sans',sans-serif;--mono:'DM Mono',monospace;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:var(--font);background:var(--gray0);color:var(--gray9);min-height:100vh;font-size:14px;line-height:1.5}
+.app-shell{display:flex;min-height:100vh}
+.sidebar{width:220px;min-width:220px;background:var(--g9);display:flex;flex-direction:column;position:fixed;top:0;left:0;bottom:0;z-index:100;transition:transform .3s}
+.sidebar-logo{padding:22px 20px 16px;border-bottom:1px solid rgba(255,255,255,.08)}
+.logo-mark{display:flex;align-items:center;gap:10px;margin-bottom:3px}
+.logo-icon{width:34px;height:34px;background:var(--g5);border-radius:var(--rmd);display:flex;align-items:center;justify-content:center;font-size:18px}
+.logo-name{font-size:16px;font-weight:600;color:var(--white)}
+.logo-sub{font-size:11px;color:var(--g3);margin-top:1px}
+.sidebar-nav{padding:12px 10px;flex:1;overflow-y:auto}
+.nav-section{font-size:10px;color:rgba(255,255,255,.3);text-transform:uppercase;letter-spacing:.8px;padding:8px 12px 3px;margin-top:4px}
+.nav-item{display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:var(--rmd);color:var(--g3);font-size:13px;cursor:pointer;transition:all .18s;margin-bottom:1px;border:none;background:transparent;width:100%;text-align:left}
+.nav-item:hover{background:rgba(255,255,255,.07);color:var(--white)}
+.nav-item.active{background:var(--g7);color:var(--white);font-weight:500}
+.nav-badge{margin-left:auto;background:var(--r4);color:var(--white);font-size:10px;font-weight:600;padding:2px 6px;border-radius:10px;font-family:var(--mono)}
+.nav-badge.amber{background:var(--a4);color:var(--gray9)}
+.sidebar-footer{padding:12px 10px;border-top:1px solid rgba(255,255,255,.08)}
+.online-status{display:flex;align-items:center;gap:7px;padding:8px 12px;border-radius:var(--rmd);background:rgba(255,255,255,.05);font-size:11px;color:var(--g3)}
+.status-dot{width:7px;height:7px;border-radius:50%}
+.status-dot.on{background:var(--g4);animation:blink 2s infinite}
+.status-dot.off{background:var(--gray5)}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.4}}
+.topbar{display:none;background:var(--g9);padding:12px 16px;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:200}
+.topbar-logo{display:flex;align-items:center;gap:8px;color:var(--white);font-weight:600;font-size:15px}
+.burger{background:none;border:none;color:var(--white);font-size:22px;cursor:pointer;padding:4px}
+.main{margin-left:220px;flex:1;display:flex;flex-direction:column;min-height:100vh}
+.page-header{background:var(--white);border-bottom:1px solid #E8EBE8;padding:15px 26px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;position:sticky;top:0;z-index:50}
+.page-title{font-size:17px;font-weight:600;color:var(--gray9)}
+.page-meta{font-size:12px;color:var(--gray5);margin-top:1px}
+.page-actions{display:flex;gap:8px}
+.content{padding:20px 26px;flex:1}
+.card{background:var(--white);border:1px solid #E4E8E4;border-radius:var(--rlg);box-shadow:var(--ssm)}
+.card-header{padding:14px 18px 0;display:flex;align-items:center;justify-content:space-between}
+.card-title{font-size:11px;font-weight:500;color:var(--gray5);text-transform:uppercase;letter-spacing:.5px}
+.card-body{padding:13px 18px 17px}
+.metrics-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-bottom:16px}
+.metric-card{background:var(--white);border:1px solid #E4E8E4;border-radius:var(--rlg);padding:13px 15px;box-shadow:var(--ssm)}
+.metric-label{font-size:10px;color:var(--gray5);font-weight:500;text-transform:uppercase;letter-spacing:.4px;margin-bottom:5px}
+.metric-value{font-size:24px;font-weight:600;font-family:var(--mono);line-height:1;margin-bottom:3px}
+.metric-value.g{color:var(--g6)}.metric-value.a{color:var(--a6)}.metric-value.r{color:var(--r6)}
+.metric-sub{font-size:11px;color:var(--gray5)}
+.metric-card.alert-card{border-left:3px solid var(--r4)}
+.grid-2{display:grid;grid-template-columns:1fr 1fr;gap:13px;margin-bottom:16px}
+.weather-strip{display:grid;grid-template-columns:repeat(4,1fr);gap:7px}
+.weather-day{text-align:center;padding:9px 5px;border-radius:var(--rmd);background:var(--gray0);border:1px solid #E4E8E4}
+.w-name{font-size:10px;color:var(--gray5);font-weight:500;text-transform:uppercase}
+.w-emoji{font-size:20px;margin:5px 0 3px;display:block}
+.w-temp{font-size:13px;font-weight:600;font-family:var(--mono)}
+.w-rain{font-size:10px;color:var(--b6);font-weight:500;margin-top:2px}
+.weather-alert{margin-top:9px;padding:8px 11px;background:var(--r1);border:1px solid #F0C0C0;border-radius:var(--rmd);font-size:12px;color:var(--r6);line-height:1.4}
+.timeline{display:flex;flex-direction:column}
+.tl-item{display:flex;gap:11px;align-items:flex-start;padding:8px 0;border-bottom:1px solid #F0F2F0}
+.tl-item:last-child{border:none}
+.tl-date{font-size:11px;color:var(--gray5);font-family:var(--mono);min-width:46px;padding-top:2px}
+.tl-dot{width:8px;height:8px;border-radius:50%;margin-top:3px;min-width:8px}
+.tl-content{font-size:13px;color:var(--gray9);font-weight:500}
+.tl-sub{font-size:11px;color:var(--gray5);margin-top:1px}
+.reco-block{background:var(--white);border:1px solid #E4E8E4;border-radius:var(--rlg);padding:15px 17px;margin-bottom:16px;box-shadow:var(--ssm)}
+.reco-header{display:flex;align-items:center;gap:9px;margin-bottom:11px}
+.ai-pulse{width:8px;height:8px;border-radius:50%;background:var(--g5);animation:blink 2s infinite}
+.reco-title{font-size:14px;font-weight:600;color:var(--gray9)}
+.reco-list{display:flex;flex-direction:column;gap:7px}
+.reco-item{display:flex;align-items:flex-start;gap:9px;padding:9px 11px;border-radius:var(--rmd);border:1px solid #E8EBE8;background:var(--gray0)}
+.reco-prio{width:7px;height:7px;min-width:7px;border-radius:50%;margin-top:5px}
+.reco-prio.h{background:var(--r4)}.reco-prio.m{background:var(--a4)}.reco-prio.l{background:var(--g5)}
+.reco-text{font-size:13px;color:var(--gray9);line-height:1.5}
+.reco-conf{font-size:11px;color:var(--gray5);margin-top:2px;font-family:var(--mono)}
+.reco-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:11px}
+.btn{padding:7px 14px;border-radius:var(--rmd);font-size:13px;font-weight:500;cursor:pointer;border:none;transition:all .18s;font-family:var(--font);display:inline-flex;align-items:center;gap:6px}
+.btn-primary{background:var(--g6);color:var(--white)}.btn-primary:hover{background:var(--g7)}
+.btn-outline{background:var(--white);color:var(--gray7);border:1px solid #D0D4D0}.btn-outline:hover{background:var(--gray0)}
+.btn-ai{background:var(--g9);color:var(--white)}.btn-ai:hover{background:var(--g8)}
+.btn-danger{background:var(--r1);color:var(--r6);border:1px solid #ECC0C0}.btn-danger:hover{background:#FAD8D8}
+.btn-sm{padding:5px 11px;font-size:12px}.btn-xs{padding:3px 8px;font-size:11px}
+.badge{display:inline-flex;align-items:center;font-size:11px;font-weight:500;padding:3px 8px;border-radius:20px;font-family:var(--mono)}
+.badge-urgent{background:var(--r1);color:var(--r6);border:1px solid #ECC0C0}
+.badge-soon{background:var(--a1);color:var(--a6);border:1px solid #ECD4A0}
+.badge-ok{background:var(--g1);color:var(--g7);border:1px solid #A8DFC0}
+.badge-planned{background:var(--b1);color:var(--b6);border:1px solid #B0CCF0}
+.parcelles-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(205px,1fr));gap:10px}
+.p-card{background:var(--white);border:1px solid #E4E8E4;border-radius:var(--rlg);padding:12px 14px;cursor:pointer;transition:all .2s;border-left:4px solid transparent;box-shadow:var(--ssm)}
+.p-card:hover{box-shadow:var(--smd);transform:translateY(-1px)}
+.p-card.urgent{border-left-color:var(--r4)}.p-card.soon{border-left-color:var(--a4)}.p-card.ok{border-left-color:var(--g5)}.p-card.planned{border-left-color:var(--b6)}
+.p-header{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:6px}
+.p-name{font-size:14px;font-weight:600;color:var(--gray9)}
+.p-espece{font-size:12px;color:var(--gray5);margin-bottom:4px}
+.p-info{font-size:11px;color:var(--gray5);margin-bottom:2px}
+.p-date{font-size:12px;font-weight:600;color:var(--gray9);margin-top:6px;font-family:var(--mono)}
+.p-progress{height:4px;background:#EEF0EE;border-radius:2px;overflow:hidden;margin-top:6px}
+.p-fill{height:100%;border-radius:2px}
+.filters{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:13px}
+.filter-label{font-size:12px;color:var(--gray5);font-weight:500}
+select,input[type=text],input[type=number],input[type=date],input[type=tel],input[type=email],textarea{
+  font-family:var(--font);font-size:13px;border:1px solid #D4D8D4;border-radius:var(--rmd);padding:7px 11px;background:var(--white);color:var(--gray9);outline:none;transition:border-color .18s}
+select:focus,input:focus,textarea:focus{border-color:var(--g5);box-shadow:0 0 0 3px rgba(45,175,116,.12)}
+select{cursor:pointer}textarea{resize:vertical;min-height:65px;width:100%}
+input[type=text],input[type=number],input[type=date],input[type=tel],input[type=email]{width:100%}
+.logi-row{display:flex;align-items:center;justify-content:space-between;padding:9px 0;border-bottom:1px solid #F0F2F0;gap:10px}
+.logi-row:last-child{border:none}
+.logi-name{font-size:13px;font-weight:500;color:var(--gray9)}
+.logi-sub{font-size:11px;color:var(--gray5)}
+.prog-item{margin-bottom:10px}.prog-item:last-child{margin-bottom:0}
+.prog-header{display:flex;justify-content:space-between;font-size:12px;margin-bottom:4px}
+.prog-bar{height:6px;background:#EEF0EE;border-radius:3px;overflow:hidden}
+.prog-fill{height:100%;border-radius:3px}
+.bar-chart{display:flex;flex-direction:column;gap:7px}
+.bar-row{display:flex;align-items:center;gap:10px}
+.bar-label{font-size:11px;color:var(--gray5);min-width:70px;text-align:right}
+.bar-outer{flex:1;height:20px;background:var(--gray1);border-radius:var(--rsm);overflow:hidden}
+.bar-inner{height:100%;display:flex;align-items:center;padding:0 8px;font-size:11px;font-weight:600;color:var(--white);border-radius:var(--rsm);font-family:var(--mono)}
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:11px}
+.form-field{display:flex;flex-direction:column;gap:4px}
+.form-field.full{grid-column:1/-1}
+.form-label{font-size:12px;font-weight:500;color:var(--gray7)}
+.form-required{color:var(--r4)}
+.ia-wrapper{max-width:680px}
+.ia-input-row{display:flex;gap:8px;margin-bottom:9px}
+.ia-input-row input{flex:1}
+.shortcuts{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:13px}
+.shortcut{padding:5px 11px;border-radius:20px;font-size:12px;border:1px solid #D4D8D4;background:var(--white);cursor:pointer;color:var(--gray7);transition:all .18s;font-family:var(--font)}
+.shortcut:hover{border-color:var(--g5);color:var(--g7);background:var(--g1)}
+.ia-result{background:var(--gray0);border:1px solid #E4E8E4;border-radius:var(--rlg);padding:15px 17px;font-size:13px;line-height:1.7;color:var(--gray9);display:none}
+.ia-offline{background:var(--a1);border:1px solid #ECD4A0;border-radius:var(--rlg);padding:12px 15px;font-size:13px;color:var(--a6);display:none}
+.ia-loading{display:none;align-items:center;gap:8px;color:var(--gray5);font-size:13px;padding:10px 0}
+.spin{animation:spin 1s linear infinite;display:inline-block}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* PARAMÈTRES */
+.settings-shell{display:grid;grid-template-columns:210px 1fr;min-height:520px}
+.settings-nav{border-right:1px solid #E8EBE8;padding:8px 8px}
+.s-nav-item{display:flex;align-items:center;gap:9px;padding:8px 11px;border-radius:var(--rmd);font-size:13px;color:var(--gray7);cursor:pointer;transition:all .18s;margin-bottom:1px;border:none;background:transparent;width:100%;text-align:left;font-family:var(--font)}
+.s-nav-item:hover{background:var(--gray0);color:var(--gray9)}
+.s-nav-item.active{background:var(--g1);color:var(--g7);font-weight:500}
+.s-panel{display:none;padding:20px 22px;overflow-x:auto}
+.s-panel.active{display:block}
+.s-row{display:flex;align-items:flex-start;justify-content:space-between;padding:10px 0;border-bottom:1px solid #F0F2F0;gap:14px}
+.s-row:last-child{border:none}
+.s-row-label{font-size:13px;font-weight:500;color:var(--gray9);flex-shrink:0;min-width:160px}
+.s-row-sub{font-size:11px;color:var(--gray5);margin-top:2px}
+.s-ctrl{display:flex;align-items:center;gap:8px}
+.s-ctrl input,.s-ctrl select{width:auto}
+.s-ctrl input[type=text]{min-width:200px}
+.s-ctrl input[type=number]{width:90px}
+.s-title{font-size:13px;font-weight:600;color:var(--gray9);margin:0 0 12px;padding-bottom:8px;border-bottom:1px solid #E8EBE8}
+
+/* TABLE */
+.dtable{width:100%;border-collapse:collapse;font-size:13px}
+.dtable th{text-align:left;padding:7px 9px;font-size:10px;font-weight:500;color:var(--gray5);text-transform:uppercase;letter-spacing:.4px;border-bottom:1px solid #E8EBE8;background:var(--gray0);white-space:nowrap}
+.dtable td{padding:8px 9px;border-bottom:1px solid #F0F2F0;vertical-align:middle}
+.dtable tr:last-child td{border:none}
+.dtable tr:hover td{background:var(--gray0)}
+.dtable input{width:100%;padding:5px 7px;font-size:12px;border-radius:var(--rsm)}
+.dtable select{font-size:12px;padding:4px 7px;border-radius:var(--rsm);width:auto}
+.dtable input[type=number]{width:80px}
+
+.page{display:none}.page.active{display:block}
+.toast{position:fixed;bottom:22px;right:22px;background:var(--g9);color:var(--white);padding:10px 15px;border-radius:var(--rmd);font-size:13px;font-weight:500;box-shadow:var(--smd);transform:translateY(80px);opacity:0;transition:all .3s;z-index:999}
+.toast.show{transform:translateY(0);opacity:1}
+.overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:99}
+
+@media(max-width:768px){
+  .sidebar{transform:translateX(-100%)}.sidebar.open{transform:translateX(0)}
+  .overlay.open{display:block}.topbar{display:flex}.main{margin-left:0}
+  .content{padding:13px 14px}.page-header{padding:11px 14px}
+  .grid-2{grid-template-columns:1fr}.form-grid{grid-template-columns:1fr}
+  .metrics-row{grid-template-columns:repeat(2,1fr)}.weather-strip{grid-template-columns:repeat(2,1fr)}
+  .settings-shell{grid-template-columns:1fr}
+  .settings-nav{border-right:none;border-bottom:1px solid #E8EBE8;display:flex;flex-wrap:wrap;gap:4px}
+  .s-nav-item{width:auto;font-size:12px;padding:6px 9px}
+  .s-panel{padding:14px}
+}
+</style>
+</head>
+<body>
+<div class="overlay" id="overlay" onclick="closeSidebar()"></div>
+<div class="topbar">
+  <div class="topbar-logo"><span style="font-size:20px">🌿</span><span id="topbar-name">AgroDecide</span></div>
+  <button class="burger" onclick="toggleSidebar()">☰</button>
+</div>
+<div class="app-shell">
+<nav class="sidebar" id="sidebar">
+  <div class="sidebar-logo">
+    <div class="logo-mark"><div class="logo-icon">🌿</div><span class="logo-name" id="sidebar-company">AgroDecide</span></div>
+    <div class="logo-sub" id="sidebar-sub">Pilotage récoltes aromatiques</div>
+  </div>
+  <div class="sidebar-nav">
+    <div class="nav-section">Navigation</div>
+    <button class="nav-item active" onclick="showPage('dashboard',this)"><span>📊</span> Tableau de bord</button>
+    <button class="nav-item" onclick="showPage('parcelles',this)"><span>🗺️</span> Parcelles <span class="nav-badge amber" id="badge-parcelles">—</span></button>
+    <button class="nav-item" onclick="showPage('logistique',this)"><span>🚛</span> Logistique</button>
+    <button class="nav-item" onclick="showPage('ia',this)"><span>🤖</span> Analyse IA <span class="nav-badge" id="badge-ia">●</span></button>
+    <button class="nav-item" onclick="showPage('saisie',this)"><span>＋</span> Nouvelle parcelle</button>
+    <div class="nav-section">Configuration</div>
+    <button class="nav-item" onclick="showPage('parametres',this)"><span>⚙️</span> Paramètres</button>
+  </div>
+  <div class="sidebar-footer">
+    <div class="online-status"><div class="status-dot on" id="conn-dot"></div><span id="conn-label">Connecté · IA disponible</span></div>
+    <div style="font-size:10px;color:var(--g3);margin-top:7px;padding:0 4px">Fonctionne hors ligne sauf IA</div>
+  </div>
+</nav>
+
+<div class="main">
+
+<!-- DASHBOARD -->
+<div class="page active" id="page-dashboard">
+  <div class="page-header">
+    <div><div class="page-title">Tableau de bord</div><div class="page-meta" id="header-date"></div></div>
+    <div class="page-actions"><button class="btn btn-outline btn-sm" onclick="refreshMeteo()">🔄 Météo</button></div>
+  </div>
+  <div class="content">
+    <div class="metrics-row">
+      <div class="metric-card"><div class="metric-label">Parcelles actives</div><div class="metric-value" id="m-parcelles">—</div><div class="metric-sub" id="m-parcelles-sub">enregistrées</div></div>
+      <div class="metric-card alert-card"><div class="metric-label">Urgentes ≤ 48h</div><div class="metric-value r" id="m-urgentes">—</div><div class="metric-sub">action immédiate</div></div>
+      <div class="metric-card"><div class="metric-label">À planifier 7j</div><div class="metric-value a" id="m-planifiees">—</div><div class="metric-sub">prochaine semaine</div></div>
+      <div class="metric-card"><div class="metric-label">Tonnage estimé</div><div class="metric-value g" id="m-tonnage">—</div><div class="metric-sub">semaine en cours</div></div>
+      <div class="metric-card"><div class="metric-label">Surgélation dispo</div><div class="metric-value g" id="m-surgel">—</div><div class="metric-sub" id="m-surgel-sub">sur capacité totale</div></div>
+    </div>
+    <div class="grid-2">
+      <div class="card"><div class="card-header"><div class="card-title">☁️ Météo — 4 jours</div></div><div class="card-body"><div class="weather-strip" id="weather-strip"></div><div id="weather-alert"></div></div></div>
+      <div class="card"><div class="card-header"><div class="card-title">📅 Planning semaine</div></div><div class="card-body"><div class="timeline" id="dash-timeline"></div></div></div>
+    </div>
+    <div class="reco-block">
+      <div class="reco-header"><div class="ai-pulse"></div><div class="reco-title">Recommandations IA — Priorités du jour</div></div>
+      <div class="reco-list">
+        <div class="reco-item"><div class="reco-prio h"></div><div><div class="reco-text">⚡ Avancer la récolte de <strong>B14 (basilic)</strong> à demain matin. Stade pré-floraison + pluies samedi → sol impraticable 48h.</div><div class="reco-conf">Confiance : 91% · Impact : +0,8t si respecté</div></div></div>
+        <div class="reco-item"><div class="reco-prio h"></div><div><div class="reco-text">⚡ <strong>M3 (menthe)</strong> : taux MS estimé 94% — récolte impérative avant dimanche. J+12 depuis dernière coupe, 3 jours &gt;20°C.</div><div class="reco-conf">Confiance : 87%</div></div></div>
+        <div class="reco-item"><div class="reco-prio m"></div><div><div class="reco-text">🔄 Regrouper B7 + B12 + B14 (même zone Nord). Économie estimée : 34 km par équipe.</div><div class="reco-conf">Confiance : 95%</div></div></div>
+        <div class="reco-item"><div class="reco-prio l"></div><div><div class="reco-text">📋 P6 et P11 : stade J+8, surveiller. Récolte prévue semaine prochaine.</div><div class="reco-conf">Confiance : 78% · Réévaluation : 17/05</div></div></div>
+      </div>
+      <div class="reco-actions">
+        <button class="btn btn-ai btn-sm" onclick="goIA('Analyse détaillée de la parcelle B14 : paramètres de croissance, risques et recommandation logistique complète')">🤖 Analyser B14 ↗</button>
+        <button class="btn btn-ai btn-sm" onclick="goIA('Génère le planning de récolte optimisé pour les 7 prochains jours en tenant compte des pluies de samedi et de la capacité de surgélation disponible')">📅 Planning IA 7 jours ↗</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- PARCELLES -->
+<div class="page" id="page-parcelles">
+  <div class="page-header">
+    <div><div class="page-title">Parcelles</div><div class="page-meta" id="parcelles-count-header"></div></div>
+    <div class="page-actions"><button class="btn btn-primary btn-sm" onclick="showPage('saisie',document.querySelectorAll('.nav-item')[4])">＋ Nouvelle</button></div>
+  </div>
+  <div class="content">
+    <div class="filters">
+      <span class="filter-label">Filtrer :</span>
+      <select id="f-espece-filter" onchange="renderParcelles()"><option value="">Toutes espèces</option></select>
+      <select id="f-statut-filter" onchange="renderParcelles()"><option value="">Tous statuts</option><option value="urgent">Urgent</option><option value="soon">Bientôt</option><option value="ok">OK</option><option value="planned">Planifié</option></select>
+      <select id="f-zone-filter" onchange="renderParcelles()"><option value="">Toutes zones</option></select>
+      <span id="parcelles-count" style="font-size:12px;color:var(--gray5);margin-left:auto"></span>
+    </div>
+    <div class="parcelles-grid" id="parcelles-grid"></div>
+  </div>
+</div>
+
+<!-- LOGISTIQUE -->
+<div class="page" id="page-logistique">
+  <div class="page-header"><div class="page-title">Logistique</div></div>
+  <div class="content">
+    <div class="grid-2">
+      <div class="card"><div class="card-header"><div class="card-title">👥 Équipes</div></div><div class="card-body" id="logi-equipes"></div></div>
+      <div class="card"><div class="card-header"><div class="card-title">❄️ Capacité surgélation</div></div><div class="card-body"><div id="logi-surgel"></div><div id="logi-surgel-total" style="margin-top:11px;padding:8px;background:var(--gray0);border-radius:var(--rmd);font-size:12px;color:var(--gray7)"></div></div></div>
+    </div>
+    <div class="card" style="margin-bottom:13px"><div class="card-header"><div class="card-title">🗺️ Répartition par zone</div></div><div class="card-body"><div class="bar-chart" id="logi-zones"></div><div style="margin-top:11px"><button class="btn btn-ai btn-sm" onclick="goIA('Optimise les trajets de récolte pour cette semaine. Regroupe les parcelles par zone et propose un ordonnancement pour minimiser les kilomètres parcourus.')">🤖 Optimiser les trajets ↗</button></div></div></div>
+    <div class="card"><div class="card-header"><div class="card-title">🚛 Camions & collectes</div></div><div class="card-body" id="logi-camions"></div></div>
+  </div>
+</div>
+
+<!-- ANALYSE IA -->
+<div class="page" id="page-ia">
+  <div class="page-header"><div><div class="page-title">Analyse IA</div><div class="page-meta">Aide à la décision agronomique et logistique</div></div></div>
+  <div class="content">
+    <div class="ia-wrapper">
+      <div class="card" style="margin-bottom:12px"><div class="card-body">
+        <div style="font-size:13px;color:var(--gray7);margin-bottom:10px;line-height:1.5">Posez une question sur une parcelle, une espèce ou une décision logistique. L'IA dispose du contexte terrain complet.</div>
+        <div class="ia-input-row"><input type="text" id="ia-question" placeholder="Ex : Quelle date de récolte pour B14 ?" onkeydown="if(event.key==='Enter')askAI()"><button class="btn btn-primary" onclick="askAI()">Analyser ↗</button></div>
+        <div class="shortcuts">
+          <button class="shortcut" onclick="setQ('Quelles parcelles dois-je récolter en priorité cette semaine ?')">Priorités semaine</button>
+          <button class="shortcut" onclick="setQ('Quel est l\'impact des pluies de samedi sur mes récoltes planifiées et que faire ?')">Impact météo</button>
+          <button class="shortcut" onclick="setQ('Comment optimiser ma capacité de surgélation cette semaine face aux récoltes prévues ?')">Optimiser surgélation</button>
+          <button class="shortcut" onclick="setQ('Quels sont les risques maladie actuels sur mes parcelles de menthe et basilic ?')">Risques maladie</button>
+          <button class="shortcut" onclick="setQ('Génère un planning de récolte optimisé pour les 7 prochains jours.')">Planning 7 jours</button>
+        </div>
+      </div></div>
+      <div class="ia-offline" id="ia-offline">📵 <strong>Hors ligne</strong> — L'analyse IA nécessite une connexion internet. Toutes les autres fonctionnalités restent disponibles.</div>
+      <div class="ia-loading" id="ia-loading"><span class="spin">⟳</span> Analyse en cours...</div>
+      <div class="ia-result" id="ia-result"></div>
+    </div>
+  </div>
+</div>
+
+<!-- NOUVELLE PARCELLE -->
+<div class="page" id="page-saisie">
+  <div class="page-header"><div class="page-title">Enregistrer une parcelle</div></div>
+  <div class="content"><div class="card" style="max-width:660px"><div class="card-body">
+    <div class="form-grid">
+      <div class="form-field"><label class="form-label">Référence <span class="form-required">*</span></label><input type="text" id="f-ref" placeholder="Ex : B15"></div>
+      <div class="form-field"><label class="form-label">Producteur <span class="form-required">*</span></label><select id="f-producteur-select" style="width:100%"></select></div>
+      <div class="form-field"><label class="form-label">Espèce <span class="form-required">*</span></label><select id="f-espece-form" style="width:100%"></select></div>
+      <div class="form-field"><label class="form-label">Superficie (ha)</label><input type="number" id="f-superficie" placeholder="0.00" step="0.01" min="0"></div>
+      <div class="form-field"><label class="form-label">Zone</label><select id="f-zone-form" style="width:100%"></select></div>
+      <div class="form-field"><label class="form-label">Type de sol</label><select id="f-sol" style="width:100%"><option>Limoneux</option><option>Argileux</option><option>Sableux</option><option>Argilo-limoneux</option></select></div>
+      <div class="form-field"><label class="form-label">Date de semis</label><input type="date" id="f-semis"></div>
+      <div class="form-field"><label class="form-label">Dernière récolte</label><input type="date" id="f-derniere-recolte"></div>
+      <div class="form-field"><label class="form-label">Stade de croissance</label><select id="f-stade" style="width:100%"><option>Levée</option><option>Végétatif</option><option>Pré-floraison</option><option>Optimal récolte</option><option>Post-floraison</option></select></div>
+      <div class="form-field"><label class="form-label">Rendement estimé (t/ha)</label><input type="number" id="f-rendement" placeholder="Ex : 2.5" step="0.1" min="0"></div>
+      <div class="form-field"><label class="form-label">Dernier traitement phyto</label><input type="date" id="f-traitement"></div>
+      <div class="form-field"><label class="form-label">Dernier arrosage</label><input type="date" id="f-arrosage"></div>
+      <div class="form-field full"><label class="form-label">Observations terrain</label><textarea id="f-etat" placeholder="Maladies, adventices, état du sol, anomalies..."></textarea></div>
+    </div>
+    <div style="display:flex;gap:9px;margin-top:15px;flex-wrap:wrap">
+      <button class="btn btn-primary" onclick="saveParcelle()">💾 Enregistrer</button>
+      <button class="btn btn-ai" onclick="estimateIA()">🤖 Estimer la date de récolte ↗</button>
+      <button class="btn btn-outline" onclick="resetForm()">Réinitialiser</button>
+    </div>
+  </div></div></div>
+</div>
+
+<!-- PARAMÈTRES -->
+<div class="page" id="page-parametres">
+  <div class="page-header">
+    <div><div class="page-title">Paramètres</div><div class="page-meta">Configuration générale de l'application</div></div>
+    <div class="page-actions"><button class="btn btn-primary btn-sm" onclick="saveAllSettings()">💾 Enregistrer tout</button></div>
+  </div>
+  <div class="content"><div class="card">
+    <div class="settings-shell">
+      <div class="settings-nav">
+        <button class="s-nav-item active" onclick="showSPanel('entreprise',this)">🏭 Entreprise</button>
+        <button class="s-nav-item" onclick="showSPanel('surgel',this)">❄️ Surgélation</button>
+        <button class="s-nav-item" onclick="showSPanel('equipes',this)">👥 Équipes</button>
+        <button class="s-nav-item" onclick="showSPanel('camions',this)">🚛 Camions</button>
+        <button class="s-nav-item" onclick="showSPanel('zones',this)">🗺️ Zones</button>
+        <button class="s-nav-item" onclick="showSPanel('especes',this)">🌿 Espèces</button>
+        <button class="s-nav-item" onclick="showSPanel('producteurs',this)">👨‍🌾 Producteurs</button>
+        <button class="s-nav-item" onclick="showSPanel('meteo',this)">🌡️ Météo & Alertes</button>
+        <button class="s-nav-item" onclick="showSPanel('reset',this)">🔄 Réinitialiser</button>
+      </div>
+
+      <!-- ENTREPRISE -->
+      <div class="s-panel active" id="spanel-entreprise">
+        <div class="s-title">🏭 Informations entreprise</div>
+        <div class="s-row"><div><div class="s-row-label">Nom de l'entreprise</div><div class="s-row-sub">Affiché dans la barre latérale</div></div><div class="s-ctrl"><input type="text" id="s-co-name" placeholder="Mon Entreprise"></div></div>
+        <div class="s-row"><div><div class="s-row-label">Slogan / activité</div><div class="s-row-sub">Sous-titre dans la sidebar</div></div><div class="s-ctrl"><input type="text" id="s-co-sub" placeholder="Pilotage récoltes aromatiques"></div></div>
+        <div class="s-row"><div><div class="s-row-label">Adresse</div></div><div class="s-ctrl"><input type="text" id="s-co-addr" placeholder="123 rue des Champs, 26000 Valence"></div></div>
+        <div class="s-row"><div><div class="s-row-label">Téléphone</div></div><div class="s-ctrl"><input type="tel" id="s-co-tel" placeholder="04 75 00 00 00"></div></div>
+        <div class="s-row"><div><div class="s-row-label">Email</div></div><div class="s-ctrl"><input type="email" id="s-co-email" placeholder="contact@entreprise.fr"></div></div>
+        <div class="s-row"><div><div class="s-row-label">Responsable site</div></div><div class="s-ctrl"><input type="text" id="s-co-resp" placeholder="Nom Prénom"></div></div>
+      </div>
+
+      <!-- SURGÉLATION -->
+      <div class="s-panel" id="spanel-surgel">
+        <div class="s-title">❄️ Lignes de surgélation</div>
+        <p style="font-size:12px;color:var(--gray5);margin-bottom:12px">Capacité max et charge actuelle de chaque ligne (en tonnes).</p>
+        <table class="dtable"><thead><tr><th>Ligne</th><th>Capacité max (t)</th><th>Charge actuelle (t)</th><th>Statut</th><th></th></tr></thead><tbody id="surgel-tbody"></tbody></table>
+        <div style="margin-top:11px"><button class="btn btn-outline btn-sm" onclick="addSurgelRow()">＋ Ajouter une ligne</button></div>
+      </div>
+
+      <!-- ÉQUIPES -->
+      <div class="s-panel" id="spanel-equipes">
+        <div class="s-title">👥 Équipes de récolte</div>
+        <p style="font-size:12px;color:var(--gray5);margin-bottom:12px">Nom, zone d'affectation et disponibilité de chaque équipe.</p>
+        <table class="dtable"><thead><tr><th>Nom équipe</th><th>Zone</th><th>Disponibilité</th><th></th></tr></thead><tbody id="equipes-tbody"></tbody></table>
+        <div style="margin-top:11px"><button class="btn btn-outline btn-sm" onclick="addEquipeRow()">＋ Ajouter une équipe</button></div>
+      </div>
+
+      <!-- CAMIONS -->
+      <div class="s-panel" id="spanel-camions">
+        <div class="s-title">🚛 Camions & collectes</div>
+        <table class="dtable"><thead><tr><th>Référence</th><th>Capacité (t)</th><th>Zone affectée</th><th>Statut</th><th></th></tr></thead><tbody id="camions-tbody"></tbody></table>
+        <div style="margin-top:11px"><button class="btn btn-outline btn-sm" onclick="addCamionRow()">＋ Ajouter un camion</button></div>
+      </div>
+
+      <!-- ZONES -->
+      <div class="s-panel" id="spanel-zones">
+        <div class="s-title">🗺️ Zones géographiques</div>
+        <p style="font-size:12px;color:var(--gray5);margin-bottom:12px">Utilisées pour filtrer les parcelles et optimiser les trajets.</p>
+        <table class="dtable"><thead><tr><th>Nom de la zone</th><th>Description (optionnel)</th><th></th></tr></thead><tbody id="zones-tbody"></tbody></table>
+        <div style="margin-top:11px"><button class="btn btn-outline btn-sm" onclick="addZoneRow()">＋ Ajouter une zone</button></div>
+      </div>
+
+      <!-- ESPÈCES -->
+      <div class="s-panel" id="spanel-especes">
+        <div class="s-title">🌿 Espèces cultivées & données agronomiques</div>
+        <p style="font-size:12px;color:var(--gray5);margin-bottom:12px">Ces données alimentent les estimations de l'IA.</p>
+        <table class="dtable"><thead><tr><th>Espèce</th><th>Cycle (j)</th><th>Rdt moy (t/ha)</th><th>Coupes/an</th><th>Pérenne</th><th></th></tr></thead><tbody id="especes-tbody"></tbody></table>
+        <div style="margin-top:11px"><button class="btn btn-outline btn-sm" onclick="addEspeceRow()">＋ Ajouter une espèce</button></div>
+      </div>
+
+      <!-- PRODUCTEURS -->
+      <div class="s-panel" id="spanel-producteurs">
+        <div class="s-title">👨‍🌾 Producteurs</div>
+        <p style="font-size:12px;color:var(--gray5);margin-bottom:12px">Ces noms apparaissent dans le formulaire de saisie de parcelle.</p>
+        <table class="dtable"><thead><tr><th>Nom / Raison sociale</th><th>Téléphone</th><th>Zone principale</th><th></th></tr></thead><tbody id="producteurs-tbody"></tbody></table>
+        <div style="margin-top:11px"><button class="btn btn-outline btn-sm" onclick="addProducteurRow()">＋ Ajouter un producteur</button></div>
+      </div>
+
+      <!-- MÉTÉO -->
+      <div class="s-panel" id="spanel-meteo">
+        <div class="s-title">🌡️ Seuils d'alerte météo</div>
+        <p style="font-size:12px;color:var(--gray5);margin-bottom:12px">Ces seuils déclenchent les alertes automatiques dans le tableau de bord.</p>
+        <div class="s-row"><div><div class="s-row-label">Pluie journalière critique (mm)</div><div class="s-row-sub">Au-delà → alerte sol impraticable</div></div><div class="s-ctrl"><input type="number" id="s-rain" style="width:90px" min="0" step="1"></div></div>
+        <div class="s-row"><div><div class="s-row-label">Température minimale récolte (°C)</div><div class="s-row-sub">En dessous → déconseillé</div></div><div class="s-ctrl"><input type="number" id="s-tmin" style="width:90px" step="1"></div></div>
+        <div class="s-row"><div><div class="s-row-label">Température optimale récolte (°C)</div></div><div class="s-ctrl"><input type="number" id="s-topt" style="width:90px" step="1"></div></div>
+        <div class="s-row"><div><div class="s-row-label">Vent maximal récolte (km/h)</div><div class="s-row-sub">Au-delà → récolte déconseillée</div></div><div class="s-ctrl"><input type="number" id="s-wind" style="width:90px" min="0" step="1"></div></div>
+        <div class="s-row"><div><div class="s-row-label">Seuil d'alerte urgence (jours)</div><div class="s-row-sub">Nombre de jours avant récolte → statut Urgent</div></div><div class="s-ctrl"><input type="number" id="s-alert" style="width:90px" min="1" step="1"></div></div>
+      </div>
+
+      <!-- RESET -->
+      <div class="s-panel" id="spanel-reset">
+        <div class="s-title">🔄 Réinitialisation des données</div>
+        <p style="font-size:13px;color:var(--gray7);line-height:1.6;margin-bottom:16px">Ces actions sont irréversibles. Les données de démonstration peuvent être rechargées à tout moment.</p>
+        <div style="display:flex;flex-direction:column;gap:10px;max-width:400px">
+          <div style="padding:14px;background:var(--gray0);border-radius:var(--rmd);border:1px solid #E8EBE8">
+            <div style="font-size:13px;font-weight:500;margin-bottom:3px">Supprimer les parcelles saisies</div>
+            <div style="font-size:12px;color:var(--gray5);margin-bottom:9px">Supprime uniquement les parcelles ajoutées manuellement.</div>
+            <button class="btn btn-danger btn-sm" onclick="resetCustomParcelles()">🗑️ Supprimer mes parcelles</button>
+          </div>
+          <div style="padding:14px;background:var(--gray0);border-radius:var(--rmd);border:1px solid #E8EBE8">
+            <div style="font-size:13px;font-weight:500;margin-bottom:3px">Réinitialiser tous les paramètres</div>
+            <div style="font-size:12px;color:var(--gray5);margin-bottom:9px">Remet équipes, surgélation, espèces, etc. aux valeurs par défaut.</div>
+            <button class="btn btn-danger btn-sm" onclick="resetAllSettings()">🔄 Réinitialiser les paramètres</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div></div>
+</div>
+
+</div></div><!-- /main /app-shell -->
+<div class="toast" id="toast"></div>
+
+<script>
+// ===== DONNÉES PAR DÉFAUT =====
+const DEF = {
+  company:{name:'AgroDecide',sub:'Pilotage récoltes aromatiques',addr:'',tel:'',email:'',resp:''},
+  surgel:[{nom:'Ligne 1',max:10,actuel:8.2,statut:'Critique'},{nom:'Ligne 2',max:10,actuel:4.5,statut:'Normal'},{nom:'Ligne 3',max:10,actuel:6.1,statut:'Normal'}],
+  equipes:[{nom:'Équipe Moreau',zone:'Nord',dispo:'Disponible'},{nom:'Équipe Fabre',zone:'Est',dispo:'Disponible'},{nom:'Équipe Dupont',zone:'Sud',dispo:'Mission J+1'},{nom:'Équipe Martin',zone:'Ouest',dispo:'Indisponible'}],
+  camions:[{ref:'Camion C1',cap:10,zone:'Nord',statut:'Planifié'},{ref:'Camion C2',cap:10,zone:'Sud',statut:'Planifié'},{ref:'Camion C3',cap:8,zone:'—',statut:'Disponible'}],
+  zones:[{nom:'Nord',desc:'Secteur nord'},{nom:'Sud',desc:'Secteur sud'},{nom:'Est',desc:'Secteur est'},{nom:'Ouest',desc:'Secteur ouest'}],
+  especes:[{nom:'Basilic',cycle:45,rendement:2.0,coupes:4,perenne:false},{nom:'Menthe',cycle:60,rendement:2.5,coupes:3,perenne:true},{nom:'Persil',cycle:70,rendement:2.0,coupes:3,perenne:false},{nom:'Ciboulette',cycle:50,rendement:1.2,coupes:4,perenne:true},{nom:'Thym',cycle:90,rendement:1.5,coupes:2,perenne:true},{nom:'Estragon',cycle:80,rendement:1.0,coupes:2,perenne:true}],
+  producteurs:[{nom:'Ferme Bouvet',tel:'06 11 22 33 44',zone:'Nord'},{nom:'Ferme Renard',tel:'06 55 66 77 88',zone:'Nord'},{nom:'GAEC Collin',tel:'06 22 33 44 55',zone:'Est'},{nom:'Ferme Dubois',tel:'06 33 44 55 66',zone:'Sud'},{nom:'EARL Vidal',tel:'06 44 55 66 77',zone:'Sud'},{nom:'Ferme Aubert',tel:'06 77 88 99 00',zone:'Ouest'},{nom:'GAEC Morin',tel:'06 88 99 00 11',zone:'Sud'},{nom:'Ferme Dupont',tel:'06 99 00 11 22',zone:'Nord'},{nom:'Ferme Girard',tel:'06 00 11 22 33',zone:'Est'},{nom:'Ferme Tissot',tel:'06 12 34 56 78',zone:'Sud'}],
+  meteo:{rain:10,tmin:8,topt:18,wind:40,alertDays:2}
+};
+
+const DEMO_PARCELLES=[
+  {id:'B7',espece:'Basilic',producteur:'Ferme Bouvet',superficie:1.2,statut:'urgent',jours:1,stade:'Optimal récolte',sol:'Limoneux',rendement:2.1,zone:'Nord'},
+  {id:'B12',espece:'Basilic',producteur:'Ferme Bouvet',superficie:0.9,statut:'urgent',jours:1,stade:'Optimal récolte',sol:'Limoneux',rendement:1.6,zone:'Nord'},
+  {id:'B14',espece:'Basilic',producteur:'Ferme Renard',superficie:1.5,statut:'urgent',jours:2,stade:'Pré-floraison',sol:'Argilo-limoneux',rendement:2.4,zone:'Nord'},
+  {id:'M3',espece:'Menthe',producteur:'GAEC Collin',superficie:2.1,statut:'urgent',jours:2,stade:'Optimal récolte',sol:'Argileux',rendement:3.2,zone:'Est'},
+  {id:'P2',espece:'Persil',producteur:'Ferme Dubois',superficie:1.8,statut:'soon',jours:3,stade:'Optimal récolte',sol:'Limoneux',rendement:2.8,zone:'Sud'},
+  {id:'P5',espece:'Persil',producteur:'Ferme Dubois',superficie:1.4,statut:'soon',jours:4,stade:'Pré-floraison',sol:'Sableux',rendement:1.9,zone:'Sud'},
+  {id:'P9',espece:'Persil',producteur:'EARL Vidal',superficie:2.0,statut:'soon',jours:4,stade:'Optimal récolte',sol:'Argilo-limoneux',rendement:3.1,zone:'Sud'},
+  {id:'C1',espece:'Ciboulette',producteur:'Ferme Aubert',superficie:0.8,statut:'soon',jours:6,stade:'Végétatif',sol:'Limoneux',rendement:1.2,zone:'Ouest'},
+  {id:'C4',espece:'Ciboulette',producteur:'Ferme Aubert',superficie:0.7,statut:'soon',jours:6,stade:'Végétatif',sol:'Limoneux',rendement:1.1,zone:'Ouest'},
+  {id:'T1',espece:'Thym',producteur:'GAEC Morin',superficie:3.2,statut:'ok',jours:10,stade:'Végétatif',sol:'Sableux',rendement:4.0,zone:'Sud'},
+  {id:'P6',espece:'Persil',producteur:'Ferme Dupont',superficie:1.6,statut:'ok',jours:9,stade:'Végétatif',sol:'Argilo-limoneux',rendement:2.3,zone:'Nord'},
+  {id:'P11',espece:'Persil',producteur:'Ferme Girard',superficie:1.3,statut:'ok',jours:11,stade:'Levée',sol:'Limoneux',rendement:1.8,zone:'Est'},
+  {id:'B3',espece:'Basilic',producteur:'Ferme Renard',superficie:1.0,statut:'planned',jours:15,stade:'Végétatif',sol:'Limoneux',rendement:1.7,zone:'Nord'},
+  {id:'M7',espece:'Menthe',producteur:'GAEC Collin',superficie:1.9,statut:'planned',jours:18,stade:'Levée',sol:'Argileux',rendement:2.8,zone:'Est'},
+  {id:'E1',espece:'Estragon',producteur:'Ferme Tissot',superficie:0.6,statut:'ok',jours:12,stade:'Végétatif',sol:'Sableux',rendement:0.9,zone:'Sud'},
+  {id:'T2',espece:'Thym',producteur:'GAEC Morin',superficie:2.8,statut:'planned',jours:20,stade:'Levée',sol:'Sableux',rendement:3.5,zone:'Sud'},
+];
+
+let S = loadS();
+let customP = JSON.parse(localStorage.getItem('parcelles_custom')||'[]');
+function allP(){return [...DEMO_PARCELLES,...customP];}
+function loadS(){try{return JSON.parse(localStorage.getItem('agro_settings'))||JSON.parse(JSON.stringify(DEF));}catch(e){return JSON.parse(JSON.stringify(DEF));}}
+function saveS(){localStorage.setItem('agro_settings',JSON.stringify(S));}
+
+// ===== NAVIGATION =====
+function showPage(name,el){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
+  document.getElementById('page-'+name).classList.add('active');
+  if(el)el.classList.add('active');
+  closeSidebar();
+  if(name==='parcelles')renderParcelles();
+  if(name==='logistique')renderLogistique();
+  if(name==='parametres')loadSPanels();
+  if(name==='saisie')populateSaisie();
+}
+function showSPanel(name,el){
+  document.querySelectorAll('.s-panel').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.s-nav-item').forEach(b=>b.classList.remove('active'));
+  document.getElementById('spanel-'+name).classList.add('active');
+  if(el)el.classList.add('active');
+}
+
+// ===== DASHBOARD =====
+function renderDashboard(){
+  const all=allP();
+  const urg=all.filter(p=>p.statut==='urgent').length;
+  const pla=all.filter(p=>p.statut==='soon'||p.statut==='ok').length;
+  const ton=all.reduce((s,p)=>s+(p.superficie*p.rendement),0);
+  const cap=S.surgel.reduce((s,l)=>s+l.max,0);
+  const act=S.surgel.reduce((s,l)=>s+l.actuel,0);
+  document.getElementById('m-parcelles').textContent=all.length;
+  document.getElementById('m-urgentes').textContent=urg;
+  document.getElementById('m-planifiees').textContent=pla;
+  document.getElementById('m-tonnage').textContent=ton.toFixed(0)+'t';
+  document.getElementById('m-surgel').textContent=(cap-act).toFixed(1)+'t';
+  document.getElementById('m-surgel-sub').textContent='sur '+cap+'t capacité';
+  document.getElementById('badge-parcelles').textContent=all.length;
+  renderWeather();
+  renderTimeline();
+}
+function renderWeather(){
+  const days=[{n:'Auj.',e:'☀️',t:'19°C',r:0},{n:'Ven.',e:'🌤',t:'17°C',r:2},{n:'Sam.',e:'🌧',t:'13°C',r:18},{n:'Dim.',e:'🌥',t:'15°C',r:5}];
+  const thr=S.meteo.rain;
+  document.getElementById('weather-strip').innerHTML=days.map(d=>`<div class="weather-day"><div class="w-name">${d.n}</div><span class="w-emoji">${d.e}</span><div class="w-temp">${d.t}</div><div class="w-rain" style="${d.r>=thr?'color:var(--r6);font-weight:700':''}">${d.r} mm</div></div>`).join('');
+  const alertD=days.find(d=>d.r>=thr);
+  document.getElementById('weather-alert').innerHTML=alertD?`<div class="weather-alert">⚠️ <strong>${alertD.n} :</strong> pluies ${alertD.r}mm ≥ seuil (${thr}mm) → sol impraticable 48h. Avancer les récoltes.</div>`:'';
+}
+function renderTimeline(){
+  const events=[
+    {date:'14/05',c:'var(--r4)',txt:'Basilic — B7, B12',sub:'2,4t · Éq. Moreau · 08h00'},
+    {date:'15/05',c:'var(--r4)',txt:'Menthe — M3',sub:'1,8t · Éq. Fabre · 07h30'},
+    {date:'16/05',c:'var(--a4)',txt:'Persil — P2, P5, P9',sub:'3,1t · Éq. Dupont · 08h00'},
+    {date:'19/05',c:'var(--g5)',txt:'Ciboulette — C1, C4',sub:'1,6t · À confirmer'},
+  ];
+  document.getElementById('dash-timeline').innerHTML=events.map(e=>`<div class="tl-item"><div class="tl-date">${e.date}</div><div class="tl-dot" style="background:${e.c}"></div><div><div class="tl-content">${e.txt}</div><div class="tl-sub">${e.sub}</div></div></div>`).join('');
+}
+
+// ===== PARCELLES =====
+function renderParcelles(){
+  const esp=document.getElementById('f-espece-filter').value;
+  const sta=document.getElementById('f-statut-filter').value;
+  const zon=document.getElementById('f-zone-filter').value;
+  const all=allP();
+  const fil=all.filter(p=>(!esp||p.espece===esp)&&(!sta||p.statut===sta)&&(!zon||p.zone===zon));
+  document.getElementById('parcelles-count').textContent=fil.length+' parcelle(s)';
+  document.getElementById('parcelles-count-header').textContent=fil.length+' / '+all.length+' parcelles';
+  const lb={urgent:'Urgent ≤48h',soon:'Bientôt',ok:'OK',planned:'Planifié'};
+  const bc={urgent:'badge-urgent',soon:'badge-soon',ok:'badge-ok',planned:'badge-planned'};
+  const pr={urgent:95,soon:70,ok:45,planned:20};
+  const pc={urgent:'var(--r4)',soon:'var(--a4)',ok:'var(--g5)',planned:'var(--b6)'};
+  document.getElementById('parcelles-grid').innerHTML=fil.map(p=>`<div class="p-card ${p.statut}" onclick="analyserParcelle('${p.id}','${p.espece}','${p.stade}','${p.sol}',${p.superficie},${p.rendement},'${p.zone}')"><div class="p-header"><div class="p-name">${p.id}</div><span class="badge ${bc[p.statut]}">${lb[p.statut]}</span></div><div class="p-espece">${p.espece} · ${p.producteur}</div><div class="p-info">📍 Zone ${p.zone} · ${p.superficie} ha · Sol ${p.sol}</div><div class="p-info">Stade : ${p.stade}</div><div class="p-date">Récolte dans <strong>${p.jours}j</strong> · ~${(p.superficie*p.rendement).toFixed(1)}t</div><div class="p-progress"><div class="p-fill" style="width:${pr[p.statut]}%;background:${pc[p.statut]}"></div></div></div>`).join('');
+  const especes=[...new Set(all.map(p=>p.espece))].sort();
+  const zones=[...new Set(all.map(p=>p.zone))].sort();
+  const ef=document.getElementById('f-espece-filter'),zf=document.getElementById('f-zone-filter');
+  const ce=ef.value,cz=zf.value;
+  ef.innerHTML='<option value="">Toutes espèces</option>'+especes.map(e=>`<option ${e===ce?'selected':''}>${e}</option>`).join('');
+  zf.innerHTML='<option value="">Toutes zones</option>'+zones.map(z=>`<option ${z===cz?'selected':''}>${z}</option>`).join('');
+}
+
+// ===== LOGISTIQUE =====
+function renderLogistique(){
+  const db={Disponible:'badge-ok','Mission J+1':'badge-soon',Indisponible:'badge-urgent'};
+  document.getElementById('logi-equipes').innerHTML=S.equipes.map(e=>`<div class="logi-row"><div><div class="logi-name">${e.nom}</div><div class="logi-sub">Zone ${e.zone}</div></div><span class="badge ${db[e.dispo]||'badge-planned'}">${e.dispo}</span></div>`).join('');
+  document.getElementById('logi-surgel').innerHTML=S.surgel.map(l=>{const p=Math.round(l.actuel/l.max*100);const c=p>80?'var(--r4)':p>60?'var(--a4)':'var(--g5)';return`<div class="prog-item"><div class="prog-header"><span style="font-weight:500;font-size:12px">${l.nom}</span><span style="color:var(--gray5);font-size:11px;font-family:var(--mono)">${l.actuel}/${l.max}t</span></div><div class="prog-bar"><div class="prog-fill" style="width:${p}%;background:${c}"></div></div></div>`;}).join('');
+  const cap=S.surgel.reduce((s,l)=>s+l.max,0),dispo=cap-S.surgel.reduce((s,l)=>s+l.actuel,0);
+  document.getElementById('logi-surgel-total').innerHTML=`Disponible : <strong>${dispo.toFixed(1)}t</strong> sur ${cap}t`;
+  const zc={};allP().forEach(p=>{zc[p.zone]=(zc[p.zone]||0)+1;});
+  const mx=Math.max(...Object.values(zc),1);
+  const cols=['var(--g6)','var(--g5)','var(--b6)','var(--a4)'];
+  document.getElementById('logi-zones').innerHTML=Object.entries(zc).map(([z,c],i)=>`<div class="bar-row"><div class="bar-label">Zone ${z}</div><div class="bar-outer"><div class="bar-inner" style="width:${Math.round(c/mx*100)}%;background:${cols[i%cols.length]}">${c} parcelle${c>1?'s':''}</div></div></div>`).join('');
+  const cd={Planifié:'badge-ok',Disponible:'badge-planned',Indisponible:'badge-urgent'};
+  document.getElementById('logi-camions').innerHTML=S.camions.map(c=>`<div class="logi-row"><div><div class="logi-name">${c.ref} — ${c.cap}t</div><div class="logi-sub">Zone ${c.zone}</div></div><span class="badge ${cd[c.statut]||'badge-planned'}">${c.statut}</span></div>`).join('');
+}
+
+// ===== PARAMÈTRES — CHARGEMENT =====
+function loadSPanels(){
+  document.getElementById('s-co-name').value=S.company.name;
+  document.getElementById('s-co-sub').value=S.company.sub;
+  document.getElementById('s-co-addr').value=S.company.addr;
+  document.getElementById('s-co-tel').value=S.company.tel;
+  document.getElementById('s-co-email').value=S.company.email;
+  document.getElementById('s-co-resp').value=S.company.resp;
+  document.getElementById('s-rain').value=S.meteo.rain;
+  document.getElementById('s-tmin').value=S.meteo.tmin;
+  document.getElementById('s-topt').value=S.meteo.topt;
+  document.getElementById('s-wind').value=S.meteo.wind;
+  document.getElementById('s-alert').value=S.meteo.alertDays;
+  rSurgel();rEquipes();rCamions();rZones();rEspeces();rProducteurs();
+}
+
+function zoneOpts(sel){return S.zones.map(z=>`<option ${z.nom===sel?'selected':''}>${z.nom}</option>`).join('');}
+function dispoOpts(sel){return ['Disponible','Mission J+1','Indisponible','En maintenance'].map(s=>`<option ${s===sel?'selected':''}>${s}</option>`).join('');}
+function statutCamOpts(sel){return ['Disponible','Planifié','Indisponible'].map(s=>`<option ${s===sel?'selected':''}>${s}</option>`).join('');}
+
+function rSurgel(){document.getElementById('surgel-tbody').innerHTML=S.surgel.map((l,i)=>`<tr><td><input type="text" value="${l.nom}" onchange="S.surgel[${i}].nom=this.value"></td><td><input type="number" value="${l.max}" min="0" step="0.5" onchange="S.surgel[${i}].max=parseFloat(this.value)||0"></td><td><input type="number" value="${l.actuel}" min="0" step="0.1" onchange="S.surgel[${i}].actuel=parseFloat(this.value)||0"></td><td><select onchange="S.surgel[${i}].statut=this.value"><option ${l.statut==='Normal'?'selected':''}>Normal</option><option ${l.statut==='Critique'?'selected':''}>Critique</option><option ${l.statut==='Maintenance'?'selected':''}>Maintenance</option></select></td><td><button class="btn btn-danger btn-xs" onclick="S.surgel.splice(${i},1);rSurgel()">✕</button></td></tr>`).join('');}
+function addSurgelRow(){S.surgel.push({nom:'Ligne '+(S.surgel.length+1),max:10,actuel:0,statut:'Normal'});rSurgel();}
+
+function rEquipes(){document.getElementById('equipes-tbody').innerHTML=S.equipes.map((e,i)=>`<tr><td><input type="text" value="${e.nom}" onchange="S.equipes[${i}].nom=this.value"></td><td><select onchange="S.equipes[${i}].zone=this.value">${zoneOpts(e.zone)}</select></td><td><select onchange="S.equipes[${i}].dispo=this.value">${dispoOpts(e.dispo)}</select></td><td><button class="btn btn-danger btn-xs" onclick="S.equipes.splice(${i},1);rEquipes()">✕</button></td></tr>`).join('');}
+function addEquipeRow(){S.equipes.push({nom:'Nouvelle équipe',zone:S.zones[0]?.nom||'Nord',dispo:'Disponible'});rEquipes();}
+
+function rCamions(){document.getElementById('camions-tbody').innerHTML=S.camions.map((c,i)=>`<tr><td><input type="text" value="${c.ref}" onchange="S.camions[${i}].ref=this.value"></td><td><input type="number" value="${c.cap}" min="0" onchange="S.camions[${i}].cap=parseFloat(this.value)||0"></td><td><select onchange="S.camions[${i}].zone=this.value">${zoneOpts(c.zone)}</select></td><td><select onchange="S.camions[${i}].statut=this.value">${statutCamOpts(c.statut)}</select></td><td><button class="btn btn-danger btn-xs" onclick="S.camions.splice(${i},1);rCamions()">✕</button></td></tr>`).join('');}
+function addCamionRow(){S.camions.push({ref:'Camion C'+(S.camions.length+1),cap:10,zone:S.zones[0]?.nom||'Nord',statut:'Disponible'});rCamions();}
+
+function rZones(){document.getElementById('zones-tbody').innerHTML=S.zones.map((z,i)=>`<tr><td><input type="text" value="${z.nom}" onchange="S.zones[${i}].nom=this.value"></td><td><input type="text" value="${z.desc}" onchange="S.zones[${i}].desc=this.value"></td><td><button class="btn btn-danger btn-xs" onclick="S.zones.splice(${i},1);rZones()">✕</button></td></tr>`).join('');}
+function addZoneRow(){S.zones.push({nom:'Nouvelle zone',desc:''});rZones();}
+
+function rEspeces(){document.getElementById('especes-tbody').innerHTML=S.especes.map((e,i)=>`<tr><td><input type="text" value="${e.nom}" onchange="S.especes[${i}].nom=this.value"></td><td><input type="number" value="${e.cycle}" min="1" onchange="S.especes[${i}].cycle=parseInt(this.value)||30"></td><td><input type="number" value="${e.rendement}" min="0" step="0.1" onchange="S.especes[${i}].rendement=parseFloat(this.value)||1"></td><td><input type="number" value="${e.coupes}" min="1" onchange="S.especes[${i}].coupes=parseInt(this.value)||1"></td><td><select onchange="S.especes[${i}].perenne=this.value==='Oui'"><option ${e.perenne?'selected':''}>Oui</option><option ${!e.perenne?'selected':''}>Non</option></select></td><td><button class="btn btn-danger btn-xs" onclick="S.especes.splice(${i},1);rEspeces()">✕</button></td></tr>`).join('');}
+function addEspeceRow(){S.especes.push({nom:'Nouvelle espèce',cycle:60,rendement:1.5,coupes:2,perenne:false});rEspeces();}
+
+function rProducteurs(){document.getElementById('producteurs-tbody').innerHTML=S.producteurs.map((p,i)=>`<tr><td><input type="text" value="${p.nom}" onchange="S.producteurs[${i}].nom=this.value"></td><td><input type="tel" value="${p.tel}" onchange="S.producteurs[${i}].tel=this.value"></td><td><select onchange="S.producteurs[${i}].zone=this.value">${zoneOpts(p.zone)}</select></td><td><button class="btn btn-danger btn-xs" onclick="S.producteurs.splice(${i},1);rProducteurs()">✕</button></td></tr>`).join('');}
+function addProducteurRow(){S.producteurs.push({nom:'Nouveau producteur',tel:'',zone:S.zones[0]?.nom||'Nord'});rProducteurs();}
+
+// ===== SAUVEGARDE PARAMÈTRES =====
+function saveAllSettings(){
+  S.company={name:document.getElementById('s-co-name').value||S.company.name,sub:document.getElementById('s-co-sub').value,addr:document.getElementById('s-co-addr').value,tel:document.getElementById('s-co-tel').value,email:document.getElementById('s-co-email').value,resp:document.getElementById('s-co-resp').value};
+  S.meteo={rain:parseFloat(document.getElementById('s-rain').value)||10,tmin:parseFloat(document.getElementById('s-tmin').value)||8,topt:parseFloat(document.getElementById('s-topt').value)||18,wind:parseFloat(document.getElementById('s-wind').value)||40,alertDays:parseInt(document.getElementById('s-alert').value)||2};
+  saveS(); applyBranding(); renderDashboard();
+  showToast('✅ Paramètres enregistrés');
+}
+function applyBranding(){
+  const n=S.company.name||'AgroDecide';
+  document.getElementById('sidebar-company').textContent=n;
+  document.getElementById('sidebar-sub').textContent=S.company.sub||'';
+  document.getElementById('topbar-name').textContent=n;
+  document.title=n+' — Pilotage Récoltes';
+}
+function resetCustomParcelles(){if(!confirm('Supprimer toutes les parcelles saisies manuellement ?'))return;customP=[];localStorage.removeItem('parcelles_custom');renderDashboard();showToast('🗑️ Parcelles supprimées');}
+function resetAllSettings(){if(!confirm('Réinitialiser tous les paramètres ?'))return;S=JSON.parse(JSON.stringify(DEF));saveS();loadSPanels();applyBranding();renderDashboard();showToast('🔄 Paramètres réinitialisés');}
+
+// ===== SAISIE =====
+function populateSaisie(){
+  document.getElementById('f-espece-form').innerHTML=S.especes.map(e=>`<option>${e.nom}</option>`).join('');
+  document.getElementById('f-producteur-select').innerHTML=S.producteurs.map(p=>`<option>${p.nom}</option>`).join('');
+  document.getElementById('f-zone-form').innerHTML=S.zones.map(z=>`<option>${z.nom}</option>`).join('');
+}
+function saveParcelle(){
+  const ref=document.getElementById('f-ref').value.trim();
+  if(!ref){showToast('⚠️ Référence requise');return;}
+  const p={id:ref,espece:document.getElementById('f-espece-form').value,producteur:document.getElementById('f-producteur-select').value,superficie:parseFloat(document.getElementById('f-superficie').value)||0,statut:'planned',jours:14,stade:document.getElementById('f-stade').value,sol:document.getElementById('f-sol').value,rendement:parseFloat(document.getElementById('f-rendement').value)||1.5,zone:document.getElementById('f-zone-form').value};
+  customP=customP.filter(x=>x.id!==ref);customP.push(p);
+  localStorage.setItem('parcelles_custom',JSON.stringify(customP));
+  document.getElementById('badge-parcelles').textContent=allP().length;
+  renderDashboard();showToast('✅ Parcelle '+ref+' enregistrée');resetForm();
+}
+function resetForm(){['f-ref','f-superficie','f-semis','f-derniere-recolte','f-traitement','f-arrosage','f-rendement','f-etat'].forEach(id=>{document.getElementById(id).value='';});}
+function estimateIA(){
+  const esp=document.getElementById('f-espece-form').value;
+  const ed=S.especes.find(e=>e.nom===esp);
+  const q=`Estime la date de récolte optimale pour la parcelle ${document.getElementById('f-ref').value||'(nouvelle)'} :\n- Espèce : ${esp} (cycle ${ed?.cycle||'?'}j, rendement moyen ${ed?.rendement||'?'}t/ha)\n- Stade : ${document.getElementById('f-stade').value}\n- Sol : ${document.getElementById('f-sol').value} | Superficie : ${document.getElementById('f-superficie').value||'?'} ha\n- Semis : ${document.getElementById('f-semis').value||'non renseigné'} | Dernière récolte : ${document.getElementById('f-derniere-recolte').value||'non renseignée'}\n- Météo : pluies samedi (seuil alerte : ${S.meteo.rain}mm)\n- Observations : ${document.getElementById('f-etat').value||'aucune'}\nDonne : date théorique, tonnage estimé, priorité, équipe et zone recommandée.`;
+  goIA(q);
+}
+
+// ===== IA =====
+function buildCtx(){
+  const all=allP();
+  const urgentes=all.filter(p=>p.statut==='urgent').map(p=>`${p.id}(${p.espece},${p.jours}j)`).join(', ');
+  return `Tu es expert agronome et logisticien pour ${S.company.name||'une industrie agroalimentaire'}, herbes aromatiques surgelées. Champ→lavage→surgélation direct.\n\nCONTEXTE :\n- ${all.length} parcelles actives\n- Météo : Jeu 19°C 0mm | Ven 17°C 2mm | Sam 13°C 18mm SOL IMPRATICABLE | Dim 15°C 5mm\n- Seuils : pluie ${S.meteo.rain}mm, T° min ${S.meteo.tmin}°C, vent max ${S.meteo.wind}km/h\n- Surgélation : ${S.surgel.map(l=>`${l.nom} ${Math.round(l.actuel/l.max*100)}% (${l.actuel}/${l.max}t)`).join(', ')}\n- Équipes : ${S.equipes.map(e=>`${e.nom}(${e.dispo}/${e.zone})`).join(', ')}\n- Urgentes ≤${S.meteo.alertDays}j : ${urgentes||'aucune'}\n- Espèces : ${S.especes.map(e=>`${e.nom}(cycle ${e.cycle}j, rdt ${e.rendement}t/ha)`).join(', ')}\n\nRéponds en français, concret et opérationnel. Dates précises, priorités chiffrées.`;
+}
+async function askAI(){
+  const q=document.getElementById('ia-question').value.trim();if(!q)return;
+  if(!navigator.onLine){document.getElementById('ia-offline').style.display='block';document.getElementById('ia-result').style.display='none';return;}
+  document.getElementById('ia-offline').style.display='none';document.getElementById('ia-result').style.display='none';document.getElementById('ia-loading').style.display='flex';
+  try{
+    const res=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({model:'claude-sonnet-4-20250514',max_tokens:1000,system:buildCtx(),messages:[{role:'user',content:q}]})});
+    const data=await res.json();
+    const text=(data.content||[]).map(c=>c.text||'').join('');
+    document.getElementById('ia-loading').style.display='none';document.getElementById('ia-result').style.display='block';
+    document.getElementById('ia-result').innerHTML=text.replace(/\n/g,'<br>').replace(/\*\*(.*?)\*\*/g,'<strong>$1</strong>');
+  }catch(e){document.getElementById('ia-loading').style.display='none';document.getElementById('ia-result').style.display='block';document.getElementById('ia-result').innerHTML='<span style="color:var(--r6)">Erreur de connexion. Vérifiez votre accès internet.</span>';}
+}
+function setQ(q){document.getElementById('ia-question').value=q;}
+function goIA(q){showPage('ia',document.querySelectorAll('.nav-item')[3]);document.getElementById('ia-question').value=q;setTimeout(askAI,150);}
+function analyserParcelle(id,esp,stade,sol,sup,rdt,zone){goIA(`Analyse complète de la parcelle ${id} (${esp}) : superficie ${sup}ha, stade "${stade}", sol ${sol}, zone ${zone}, rendement estimé ${rdt}t/ha. Date de récolte optimale et recommandations logistiques ?`);}
+
+// ===== UTILS =====
+function showToast(msg){const t=document.getElementById('toast');t.textContent=msg;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),3000);}
+function refreshMeteo(){renderWeather();showToast('🔄 Météo actualisée');}
+function toggleSidebar(){document.getElementById('sidebar').classList.toggle('open');document.getElementById('overlay').classList.toggle('open');}
+function closeSidebar(){document.getElementById('sidebar').classList.remove('open');document.getElementById('overlay').classList.remove('open');}
+function updateStatus(){const on=navigator.onLine;document.getElementById('conn-dot').className='status-dot '+(on?'on':'off');document.getElementById('conn-label').textContent=on?'Connecté · IA disponible':'Hors ligne · IA indisponible';document.getElementById('badge-ia').textContent=on?'●':'○';}
+
+// ===== INIT =====
+document.getElementById('header-date').textContent=new Date().toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
+applyBranding();renderDashboard();renderParcelles();updateStatus();
+window.addEventListener('online',updateStatus);window.addEventListener('offline',updateStatus);
+</script>
+</body>
+</html>
